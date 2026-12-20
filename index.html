@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자리 뽑기</title>
+<meta name="claude:search" content="학급 자리 바꾸기 앱. 명단을 넣고 기본, 모둠, 시험, U자, 사용자 지정 책상 배치에서 자리를 무작위로 섞는다. 무작위 모둠 편성과 발표자 뽑기, 자리 기록으로 짝과 모둠 이력 보기를 한 화면에서 한다. 칠판이 위쪽에 있는 교실 그림에 책상이 놓인다. 자리 배치표, 좌석 추첨기.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 배치: 위쪽 머리줄(제목·탭·명단), 아래 도구 줄 두세 개, 그 아래 교실 그림 하나 */
+  --bg: #eef2ee; --panel: #ffffff; --ink: #1d2823; --mute: #5d6b64; --line: #cfd8d2;
+  --board: #2c5a47; --board-ink: #eef6f0; --desk: #f0dcb4; --desk-line: #b3914f; --desk-ink: #2a2114;
+  --empty: #e6ebe7; --hi: #f4b63a; --warn: #b3401f;
+  --font-title: "Nanum Myeongjo", "Noto Serif KR", serif;
+  --font-body: "Noto Sans KR", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141a17; --panel: #1e2622; --ink: #e6ece8; --mute: #9aa8a1; --line: #36423c;
+    --board: #3b7a61; --board-ink: #f1f7f3; --desk: #6b5632; --desk-line: #b3955a; --desk-ink: #fbf3e2;
+    --empty: #27312c; --hi: #f4b63a; --warn: #ff9a78;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141a17; --panel: #1e2622; --ink: #e6ece8; --mute: #9aa8a1; --line: #36423c;
+  --board: #3b7a61; --board-ink: #f1f7f3; --desk: #6b5632; --desk-line: #b3955a; --desk-ink: #fbf3e2;
+  --empty: #27312c; --hi: #f4b63a; --warn: #ff9a78;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--board); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .desk:focus-visible { outline: 3px solid var(--hi); outline-offset: 1px; }
+button.primary { background: var(--board); border-color: var(--board); color: var(--board-ink); font-weight: 700; padding: 8px 20px; }
+button[aria-pressed="true"], button[aria-selected="true"] { background: var(--board); border-color: var(--board); color: var(--board-ink); }
+button[data-armed] { border-color: var(--warn); color: var(--warn); }
+input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top h1 { margin: 0; font: 800 22px/1.2 var(--font-title); user-select: none; -webkit-user-select: none; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { border-radius: 999px; padding: 5px 16px; }
+.grow { flex: 1; }
+#status { color: var(--mute); font-size: 13px; }
+#notice { margin: 0; padding: 6px 16px; background: var(--hi); color: #2a2114; font-size: 14px; }
+main { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+main.loading { opacity: .6; pointer-events: none; }
+section { display: flex; flex-direction: column; gap: 10px; }
+#tab-seat { flex: 1; min-height: 0; }
+#tab-seat .stage { flex: 1; min-height: 280px; display: flex; }
+#tab-seat svg.room { flex: 1; min-height: 0; height: 100%; max-height: none; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bar label { display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; }
+.msg { margin: 0; min-height: 1.5em; color: var(--mute); }
+.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+svg.room { display: block; width: 100%; height: auto; max-height: 560px; }
+svg.room.editing { touch-action: none; }
+.board { fill: var(--board); }
+.board-text { fill: var(--board-ink); font: 700 14px var(--font-title); }
+.desk { cursor: pointer; }
+.desk rect.top { fill: var(--desk); stroke: var(--desk-line); stroke-width: 1.5; }
+.desk rect.chair { fill: var(--desk-line); opacity: .55; }
+.desk.empty rect.top { fill: var(--empty); stroke: var(--line); }
+.desk.empty rect.chair { fill: var(--line); }
+.desk.sel rect.top { stroke: var(--hi); stroke-width: 4; }
+.desk text { fill: var(--desk-ink); text-anchor: middle; font-family: var(--font-body); pointer-events: none; }
+.desk .no { font-size: 9px; opacity: .75; }
+.desk .name { font-size: 13px; font-weight: 700; }
+.desk .big { font-size: 16px; font-weight: 700; }
+.desk .lock { fill: var(--board); }
+.desk .badge { fill: var(--ink); }
+.desk .badge-t { fill: var(--panel); font-size: 9px; font-weight: 700; }
+.handle { fill: var(--hi); stroke: var(--ink); cursor: grab; }
+.handle-line { stroke: var(--ink); }
+.guide { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 4 3; }
+.glabel { fill: var(--mute); font: 500 15px var(--font-body); text-anchor: middle; }
+.glabel.sel { fill: var(--ink); font-weight: 700; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.card h3 { margin: 0 0 4px; font: 700 16px var(--font-title); color: var(--board); }
+.card ul, .order { margin: 0; padding-left: 0; list-style: none; }
+.pick-big { background: var(--board); color: var(--board-ink); border-radius: 12px; padding: 28px 16px; text-align: center; font: 800 clamp(40px, 9vw, 96px)/1.2 var(--font-title); min-height: 2.2em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 14px; }
+.order { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; font-variant-numeric: tabular-nums; }
+.order li { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+.order b { color: var(--board); margin-right: 6px; }
+.log { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 12px; align-items: start; }
+@media (max-width: 640px) { .log { grid-template-columns: 1fr; } }
+.reclist { display: flex; flex-direction: column; gap: 6px; }
+.reclist button { text-align: left; }
+.reclist small { display: block; color: inherit; opacity: .75; }
+h2 { margin: 6px 0 0; font: 700 17px var(--font-title); }
+table { border-collapse: collapse; width: 100%; background: var(--panel); }
+th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; font-size: 14px; vertical-align: top; }
+th { color: var(--mute); font-weight: 500; }
+.scroll { overflow-x: auto; }
+
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+.sheet { background: var(--panel); border-radius: 14px; padding: 16px; width: min(420px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.sheet h2 { margin: 0; }
+.sheet textarea { width: 100%; height: 46vh; resize: vertical; }
+.sheet p { margin: 0; color: var(--mute); font-size: 14px; }
+#secret { position: fixed; right: 12px; bottom: 12px; width: min(300px, calc(100% - 24px)); max-height: 60vh; overflow: auto; z-index: 4; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); border: 1px solid var(--line); }
+#secret .row, #apartRows .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+#secret select, #apartRows select { min-width: 0; flex: 1; }
+#classList { margin: 0; padding-left: 20px; }
+button:disabled { opacity: .5; cursor: default; }
+/* 자리 전체화면: 교실 그림만 화면 가득 */
+body.full header.top, body.full #notice, body.full #tab-seat > :not(#seatStage) { display: none !important; }
+body.full main { padding: 0; overflow: hidden; }
+body.full #tab-seat .stage { position: fixed; inset: 0; z-index: 3; border: 0; border-radius: 0; padding: 12px; min-height: 0; }
+.full-close { position: absolute; top: 12px; right: 12px; opacity: .75; }
+.full-close:hover, .full-close:focus-visible { opacity: 1; }
+#seatStage { position: relative; }
+.countdown { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+  font-family: var(--font-body); font-weight: 800; font-size: clamp(120px, 28vw, 320px); line-height: 1; color: #fff;
+  font-variant-numeric: tabular-nums; text-shadow: 0 4px 24px rgba(0,0,0,.5); background: rgba(0,0,0,.35); border-radius: inherit; z-index: 2; }
+.countdown[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="title">자리 뽑기</h1>
+  <nav class="tabs" role="tablist" aria-label="기능">
+    <button role="tab" data-tab="seat" aria-selected="true">자리</button>
+    <button role="tab" data-tab="group" aria-selected="false">모둠</button>
+    <button role="tab" data-tab="pick" aria-selected="false">발표</button>
+    <button role="tab" data-tab="log" aria-selected="false">기록</button>
+  </nav>
+  <span class="grow"></span>
+  <span id="status" role="status">불러오는 중</span>
+  <select id="classPick" aria-label="학급"></select>
+  <button id="btnClass" type="button">학급</button>
+  <button id="btnRoster" type="button">명단</button>
+</header>
+<p id="notice" hidden></p>
+
+<main id="main" class="loading">
+  <section id="tab-seat">
+    <div class="bar">
+      <div class="seg" id="modes" role="group" aria-label="책상 배치 모드"></div>
+    </div>
+    <div class="bar">
+      <label>학생 수 <select id="rosterCount"></select></label>
+      <div class="bar" id="params"></div>
+    </div>
+    <div class="bar">
+      <button id="btnShuffle" type="button" class="primary">자리 섞기</button>
+      <label><input type="checkbox" id="avoid"> 전에 만난 짝·모둠 피하기</label>
+      <label><input type="checkbox" id="mix"> 짝은 남녀로</label>
+      <button id="btnApart" type="button">떨어뜨리기</button>
+      <button id="btnPin" type="button" aria-pressed="false">고정</button>
+      <button id="btnEdit" type="button" aria-pressed="false">배치 편집</button>
+      <button id="btnToCustom" type="button">사용자 지정으로 가져가기</button>
+      <span class="grow"></span>
+      <label><input type="checkbox" id="flip"> 교탁에서 보기</label>
+      <label>기록 이름 <input id="recTitle" type="text" maxlength="20" size="10"></label>
+      <button id="btnRecord" type="button">기록 남기기</button>
+      <button id="btnPng" type="button">그림 저장</button>
+      <button id="btnFull" type="button">전체화면</button>
+    </div>
+    <div class="bar" id="editBar" hidden></div>
+    <p class="msg" id="seatMsg" role="status"></p>
+    <div class="stage" id="seatStage"><svg id="room" class="room" role="group" aria-label="교실 자리 그림"></svg>
+      <div class="countdown" id="countdown" aria-live="assertive" hidden></div>
+      <button id="btnFullClose" type="button" class="full-close" hidden>전체화면 닫기</button></div>
+  </section>
+
+  <section id="tab-group" hidden>
+    <div class="bar">
+      <label>모둠 수 <select id="groupCount"></select></label>
+      <button id="btnGroups" type="button" class="primary">모둠 뽑기</button>
+    </div>
+    <p class="msg" id="groupMsg">모둠 수를 정하고 뽑으세요. 자리와는 따로 뽑습니다.</p>
+    <div class="cards" id="groupOut"></div>
+  </section>
+
+  <section id="tab-pick" hidden>
+    <div class="bar">
+      <button id="btnPick" type="button" class="primary">한 명 뽑기</button>
+      <button id="btnOrder" type="button">순서 전체 뽑기</button>
+      <button id="btnPickReset" type="button">처음부터</button>
+      <span class="msg" id="pickLeft"></span>
+    </div>
+    <div class="pick-big" id="pickBig" aria-live="polite">?</div>
+    <div class="chips" id="pickedOut"></div>
+    <ol class="order" id="orderOut"></ol>
+  </section>
+
+  <section id="tab-log" hidden>
+    <p class="msg" id="logMsg"></p>
+    <div class="bar">
+      <a id="sheetLink" href="#" target="_blank" rel="noopener">구글 시트 열기</a>
+      <button id="btnSheet" type="button">시트에 다시 쓰기</button>
+      <button id="btnSheetLoad" type="button">시트에서 불러오기</button>
+      <span class="msg" id="sheetMsg" role="status">기록을 남기거나 지우면 구글 시트 "자리 뽑기 기록"에 자동으로 맞춥니다.</span>
+    </div>
+    <div class="log">
+      <div class="reclist" id="recList"></div>
+      <div>
+        <div class="bar" id="recActions" hidden>
+          <button id="btnRestore" type="button">이 자리로 되돌리기</button>
+          <button id="btnRecDel" type="button">기록 지우기</button>
+        </div>
+        <div class="stage" id="recStage" hidden><svg id="recRoom" class="room" role="img" aria-label="기록의 자리 그림"></svg></div>
+      </div>
+    </div>
+    <h2>학생별 짝·모둠 이력</h2>
+    <div class="bar"><label>학생 <select id="trackNo"></select></label></div>
+    <div class="chips" id="trackSum"></div>
+    <div class="scroll"><table id="trackTable"></table></div>
+  </section>
+</main>
+
+<div class="overlay" id="rosterDlg" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="rosterH">
+    <h2 id="rosterH">명단</h2>
+    <p>한 줄에 이름 하나를 넣으세요. 번호는 줄 순서입니다. 이름 뒤에 남 또는 여를 띄어 쓰면 성별로 읽습니다(예: 김가람 여). 숫자 하나만 적으면 그 수만큼 번호만 만듭니다.</p>
+    <textarea id="rosterText" aria-label="명단"></textarea>
+    <p class="msg" id="rosterMsg"></p>
+    <div class="bar"><button id="btnRosterSave" type="button" class="primary">저장</button><button id="btnRosterClose" type="button">닫기</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="apartDlg" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="apartH">
+    <h2 id="apartH">떨어뜨릴 학생</h2>
+    <p>섞을 때 두 학생이 짝, 같은 모둠, 바로 옆자리가 되지 않게 합니다. 고정 자리 때문에 지킬 수 없으면 섞은 뒤 알려 줍니다.</p>
+    <div id="apartRows"></div>
+    <div class="bar"><button id="btnApartAdd" type="button">추가</button><button id="btnApartClose" type="button">닫기</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="classDlg" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="classH">
+    <h2 id="classH">학급</h2>
+    <p>학급마다 명단, 자리, 기록을 따로 저장합니다. 위쪽 학급 칸에서 바꿉니다.</p>
+    <ul id="classList"></ul>
+    <div class="bar"><label>지금 학급 이름 <input id="className" type="text" maxlength="16" size="10"></label><button id="btnClassRename" type="button">이름 바꾸기</button></div>
+    <div class="bar"><label>새 학급 <input id="classNew" type="text" maxlength="16" size="10" placeholder="예: 5학년 2반"></label><button id="btnClassAdd" type="button">추가</button></div>
+    <p class="msg" id="classMsg" role="status"></p>
+    <div class="bar"><button id="btnClassDel" type="button">지금 학급 지우기</button><span class="grow"></span><button id="btnClassClose" type="button">닫기</button></div>
+  </div>
+</div>
+
+<aside class="sheet" id="secret" hidden aria-label="비밀 고정">
+  <h2>비밀 고정</h2>
+  <p>섞을 때 이 학생은 고른 책상에 앉습니다. 화면에는 표시하지 않습니다. 책상 번호는 이 창이 열려 있을 때만 보입니다.</p>
+  <div id="secretRows"></div>
+  <div class="bar"><button id="btnSecretAdd" type="button">추가</button><button id="btnSecretClose" type="button">닫기</button></div>
+</aside>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

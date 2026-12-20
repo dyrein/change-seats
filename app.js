@@ -164,7 +164,7 @@
       C = readLocal('seat.classes', C);
       await readClass(C.current);
       if (pg && first && pg.roster) {       // 웹 페이지 판: 처음 열면 정해 둔 학급 명단으로 시작한다
-        S.roster = E.parseRoster(pg.roster); S.example = false;
+        S.roster = E.parseRoster(pg.roster); S.example = false; S.seats = {};
         saveIndex(); writeState();
       }
       $('notice').textContent = pg ? '이 페이지는 이 기기의 브라우저에만 저장합니다. 다른 기기와는 공유되지 않습니다.'

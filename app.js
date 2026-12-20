@@ -783,12 +783,12 @@
   }
 
   // ---------- 그림 저장 ----------
-  var PRINT = '.board{fill:#2c5a47}.board-text{fill:#fff;font:700 14px sans-serif}' +
-    '.desk rect.top{fill:#f0dcb4;stroke:#b3914f;stroke-width:1.5}.desk rect.chair{fill:#b3914f;opacity:.55}' +
-    '.desk.empty rect.top{fill:#eef0ee;stroke:#c9cfca}.desk.empty rect.chair{fill:#c9cfca}' +
-    '.desk text{fill:#2a2114;text-anchor:middle;font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}' +
-    '.desk .no{font-size:9px;opacity:.75}.desk .name{font-size:13px;font-weight:700}.desk .big{font-size:16px;font-weight:700}' +
-    '.glabel{fill:#444;font:500 15px sans-serif;text-anchor:middle}.lock{fill:#2c5a47}';
+  var PRINT = '.board{fill:#272729}.board-text{fill:#fff;font:600 14px sans-serif}' +
+    '.desk rect.top{fill:#fff;stroke:#86868b;stroke-width:1}.desk rect.chair{fill:#d2d2d7}' +
+    '.desk.empty rect.top{fill:#f5f5f7;stroke:#d2d2d7}.desk.empty rect.chair{fill:#e8e8ed}' +
+    '.desk text{fill:#1d1d1f;text-anchor:middle;font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}' +
+    '.desk .no{font-size:9px;opacity:.75}.desk .name{font-size:13px;font-weight:600}.desk .big{font-size:16px;font-weight:600}' +
+    '.glabel{fill:#6e6e73;font:400 15px sans-serif;text-anchor:middle}.lock{fill:#0066cc}';
   function chartSvg() {
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('xmlns', NS);
@@ -800,8 +800,8 @@
     svg.insertBefore(bg, svg.firstChild);
     svg.insertBefore(sv('style', null, PRINT), svg.firstChild);
     var title = (className() ? className() + ' · ' : '') + ($('recTitle').value.trim() || (new Date().getMonth() + 1) + '월 자리') + ' · ' + today();
-    svg.appendChild(sv('text', { x: vb[0] + vb[2] / 2, y: vb[1] - head + 28, 'text-anchor': 'middle', fill: '#1d2823',
-      style: 'font:700 18px "Nanum Myeongjo",serif' }, title));
+    svg.appendChild(sv('text', { x: vb[0] + vb[2] / 2, y: vb[1] - head + 28, 'text-anchor': 'middle', fill: '#1d1d1f',
+      style: 'font:600 18px "Noto Sans KR","Apple SD Gothic Neo",sans-serif' }, title));
     return { svg: svg, w: vb[2] * 2, h: (vb[3] + head) * 2, title: title };
   }
   function toPng(c) {

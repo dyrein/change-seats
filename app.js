@@ -1030,12 +1030,21 @@
     var rec = currentRec();
     if (!rec) return;
     S.mode = rec.mode;
-    if (rec.mode === 'custom' || desks().length !== rec.seats.length) {
+    // 책상 순서는 바뀔 수 있으므로(U자·시험 순서 변경) 번호가 아니라 위치로 기록의 책상을 찾는다
+    var ds = desks(), map = null;
+    if (rec.mode !== 'custom' && ds.length === rec.desks.length) {
+      map = ds.map(function (d) {
+        for (var j = 0; j < rec.desks.length; j++) if (Math.abs(rec.desks[j].x - d.x) < 1 && Math.abs(rec.desks[j].y - d.y) < 1) return j;
+        return -1;
+      });
+      if (map.indexOf(-1) >= 0) map = null;
+    }
+    if (!map) {                // 지금 설정과 책상 모양이 다르면 기록의 배치 그대로 사용자 지정으로 연다
       S.mode = 'custom';
       S.cfg.custom.desks = rec.desks.map(function (d) { return { x: d.x, y: d.y, r: d.r }; });
       S.pins.custom = {}; S.secret.custom = {};
     }
-    S.seats[S.mode] = rec.seats.slice();
+    S.seats[S.mode] = map ? map.map(function (j) { return rec.seats[j]; }) : rec.seats.slice();
     setMode(S.mode);
     msg('seatMsg', '"' + rec.title + '" 기록의 자리로 되돌렸습니다.');
     showTab('seat');

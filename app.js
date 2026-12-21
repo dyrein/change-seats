@@ -572,6 +572,14 @@
     if (S.example) msg('seatMsg', '예시 명단으로 섞었습니다. 명단 단추로 우리 반 이름을 넣으세요.');
     save(); renderSeat();
   }
+  // 번호순: 출석번호 순서대로 책상 순서에 앉힌다(고정·조건은 보지 않는다)
+  function seatByNumber() {
+    if (shuffling) return;
+    var n = desks().length, all = nos();
+    S.seats[S.mode] = all.slice(0, n); U.sel = null;
+    msg('seatMsg', all.length > n ? '책상이 모자라 ' + (all.length - n) + '명이 앉지 못했습니다: ' + all.slice(n).map(full).join(', ') : '번호 순서대로 앉혔습니다.');
+    save(); renderSeat();
+  }
   // 섞기 효과: 3초 동안 자리를 빠르게 바꿔 보여 주며 가운데에 3·2·1을 띄운 뒤 실제로 섞는다
   var shuffling = null;
   function shuffleWithCount() {
@@ -1069,6 +1077,7 @@
     fillNumbers($('groupCount'), 1, 12, 6);
     $('rosterCount').addEventListener('change', function () { setCount(+$('rosterCount').value); });
     $('recTitle').placeholder = (new Date().getMonth() + 1) + '월 자리';
+    $('btnOrderSeat').addEventListener('click', seatByNumber);
     $('btnShuffle').addEventListener('click', shuffleWithCount);
     $('avoid').addEventListener('change', function () { S.avoid = $('avoid').checked; save(); });
     $('btnPin').addEventListener('click', function () { U.pin = !U.pin; U.sel = null; msg('seatMsg', U.pin ? '고정할 학생의 책상을 누르세요. 다시 누르면 풀립니다.' : ''); renderSeat(); });

@@ -38,7 +38,7 @@
       example: true, roster: roster, mode: 'basic', avoid: true,
       cfg: {
         basic: { sections: 3, cols: 2 }, group: { count: 6, pos: E.defaultGroupPos(6), names: [] },
-        exam: { cols: 5 }, u: { side: 3, back: 6, v: 4 }, custom: { desks: [] }
+        exam: { cols: 5, v: 2 }, u: { side: 3, back: 6, v: 4 }, custom: { desks: [] }
       },
       pins: {}, secret: {}, seats: { basic: order }, templates: [],
       flip: false, mix: false, apart: []
@@ -54,6 +54,15 @@
   function full(no) { var s = S.roster[no - 1]; return s && s.name ? no + ' ' + s.name : no + '번'; }
   function cfg() { return S.cfg[S.mode]; }
   function desks() { return E.buildDesks(S.mode, cfg(), S.roster.length); }
+  function examByColumn(d) {
+    var cols = d.cfg.exam.cols, len = (d.seats.exam || []).length, rows = Math.ceil(len / cols) || 1, map = [];
+    for (var i = 0; i < rows * cols; i++) map.push((i % cols) * rows + Math.floor(i / cols));
+    if (d.seats.exam) { var s = d.seats.exam; d.seats.exam = map.map(function () { return null; }); s.forEach(function (no, i) { if (map[i] != null) d.seats.exam[map[i]] = no; }); }
+    var p = {}; for (var k in (d.pins.exam || {})) if (map[k] != null) p[map[k]] = d.pins.exam[k];
+    if (d.pins.exam) d.pins.exam = p;
+    for (k in (d.secret.exam || {})) if (map[d.secret.exam[k]] != null) d.secret.exam[k] = map[d.secret.exam[k]];
+    d.cfg.exam.v = 2;
+  }
   function uSidesFirst(d) {
     var A = d.cfg.u.side, B = d.cfg.u.back, ring = 2 * A + B, map = [];
     for (var o = 0; o < 2; o++) for (var j = 0; j < ring; j++)
@@ -122,6 +131,7 @@
       var d = defaults(), m = clone(main), k;
       for (k in m) if (k !== 'cfg') d[k] = m[k];
       for (k in (m.cfg || {})) d.cfg[k] = m.cfg[k];
+      if (d.cfg.exam.v !== 2) examByColumn(d);  // 줄마다 왼→오로 매기던 시험 책상 순서를 열마다 앞→뒤로 옮긴다
       if (d.cfg.u.v === 3) uSidesFirst(d);   // 뒷줄부터 이어지던 책상 순서를 옆줄 먼저로 옮긴다
       if (d.cfg.u.v !== 4) {         // 예전 U자 모양으로 저장한 설정은 지금 기본값으로 바꾼다
         d.cfg.u = defaults().cfg.u;

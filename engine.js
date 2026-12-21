@@ -72,7 +72,7 @@
   function genExam(c, n) {
     var px = 110, py = 80, desks = [], rows = Math.max(1, Math.ceil(n / c.cols));
     var x0 = ROOM.w / 2 - (c.cols - 1) * px / 2;
-    for (var r = 0; r < rows; r++) for (var k = 0; k < c.cols; k++) {
+    for (var k = 0; k < c.cols; k++) for (var r = 0; r < rows; r++) {   // 왼쪽 열부터 앞에서 뒤로 번호를 매긴다
       desks.push({ x: x0 + k * px, y: TOP + r * py, r: 0, p: null, g: null });
     }
     return desks;

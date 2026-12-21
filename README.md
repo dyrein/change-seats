@@ -1,5 +1,7 @@
 # 자리 뽑기
 
+[웹으로 열기](https://dyrein.github.io/change-seats/) · [클로드 아티팩트](https://claude.ai/artifact/2ArAchAyjPSrg4fsZ1wXFP)
+
 명단을 한 번 넣어 두면 자리 바꾸기, 모둠 편성, 발표자 뽑기를 한 화면에서 하는 담임교사용 웹 앱입니다. 핵심 기능은 자리 바꾸기이고, 책상 배치를 다섯 가지 모드로 바꿀 수 있습니다.
 
 - 열기: https://dyrein.github.io/change-seats/

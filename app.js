@@ -1,4 +1,4 @@
-// 자리 뽑기: 화면과 저장
+// 자리 바꾸기: 화면과 저장
 (function () {
   'use strict';
   var E = window.ENGINE, NS = 'http://www.w3.org/2000/svg';
